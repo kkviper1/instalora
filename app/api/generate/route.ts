@@ -10,7 +10,11 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { sessionId, myName, assistantName, timeThreshold, minTurns } = body;
 
-    if (!sessionId) return NextResponse.json({ error: "No Session ID" }, { status: 400 });
+    if (!sessionId || typeof sessionId !== "string") return NextResponse.json({ error: "No Session ID" }, { status: 400 });
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(sessionId.trim())) return NextResponse.json({ error: "Invalid Session ID" }, { status: 400 });
+    if (!myName?.trim()) return NextResponse.json({ error: "My Name (User Role) is required" }, { status: 400 });
+    if (!assistantName?.trim()) return NextResponse.json({ error: "Assistant Name (Model Role) is required" }, { status: 400 });
 
     const tempDir = join(process.cwd(), "temp_uploads", sessionId);
     const outputFilePath = join(tempDir, "dataset.json");

@@ -51,4 +51,5 @@ venv/
 *.json
 *.jsonl
 
-temp_uploads\
+temp_uploads/
+temp_training/

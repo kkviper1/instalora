@@ -3,9 +3,60 @@ import sys
 import os
 import json
 from unsloth import FastLanguageModel
-from datasets import load_dataset
+from datasets import Dataset
 from trl import SFTTrainer
 from transformers import TrainingArguments, TrainerCallback
+
+# Chat template for converting [{"role":"user","content":"..."}, ...] to a single "text" string.
+USER_TOKEN = "<|user|>"
+ASSISTANT_TOKEN = "<|assistant|>"
+
+
+def conversations_to_text_format(conversations):
+    """Convert InstaLoRA conversation format (list of {role, content}) to a single text string for SFT."""
+    parts = []
+    for turn in conversations:
+        role = turn.get("role", "")
+        content = (turn.get("content") or "").strip()
+        if not content:
+            continue
+        if role == "user":
+            parts.append(f"{USER_TOKEN}\n{content}")
+        elif role == "assistant":
+            parts.append(f"{ASSISTANT_TOKEN}\n{content}")
+    return "\n".join(parts) if parts else None
+
+
+def load_training_dataset(dataset_path):
+    """
+    Load dataset from JSON produced by convert_and_clean.py (array of conversations)
+    or from JSONL/JSON with a "text" column. Converts to Dataset with "text" field for SFTTrainer.
+    """
+    with open(dataset_path, "r", encoding="utf-8") as f:
+        raw = json.load(f)
+
+    texts = []
+    if isinstance(raw, list):
+        if len(raw) == 0:
+            return Dataset.from_dict({"text": []})
+        first = raw[0]
+        if isinstance(first, list) and first and isinstance(first[0], dict) and "role" in first[0]:
+            # InstaLoRA format: [[{role, content}, ...], ...]
+            for conv in raw:
+                text = conversations_to_text_format(conv)
+                if text:
+                    texts.append(text)
+        elif isinstance(first, dict) and "text" in first:
+            # Already has "text" column
+            texts = [row["text"] for row in raw if row.get("text")]
+        else:
+            raise ValueError("Unsupported JSON structure: expected array of conversations or list of {text} objects.")
+    else:
+        raise ValueError("Dataset JSON must be a root-level array.")
+
+    if not texts:
+        raise ValueError("No valid conversations found in the dataset.")
+    return Dataset.from_dict({"text": texts})
 
 
 class StreamLogCallback(TrainerCallback):
@@ -48,7 +99,7 @@ def train(dataset_path, model_name, output_dir, r, alpha, max_steps):
     
     
     try:
-        dataset = load_dataset("json", data_files=dataset_path, split="train")
+        dataset = load_training_dataset(dataset_path)
     except Exception as e:
         print(f"LOG:{{\"error\": \"Failed to load dataset: {str(e)}\"}}", flush=True)
         sys.exit(1)

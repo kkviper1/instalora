@@ -131,7 +131,7 @@ instalora/
 │   └── page.tsx         # Main Landing & Tabs
 ├── public/              # Static assets
 ├── pythonscripts/       # Python Logic
-│   ├── convert.py       # JSON parsing & cleaning logic
+│   ├── convert_and_clean.py  # JSON parsing & cleaning logic
 │   └── train_lora.py    # Unsloth training script
 ├── temp_uploads/        # Temporary storage for processing
 ├── .env.local           # Config for Python path
@@ -150,7 +150,7 @@ instalora/
 *   Check the on-screen console for specific Python Tracebacks.
 
 **Encoding issues (weird characters like Ã©)**
-*   Instagram exports often have "mojibake" encoding (Latin-1 vs UTF-8). The `convert.py` script includes a `fix_encoding` function specifically designed to fix this automatically.
+*   Instagram exports often have "mojibake" encoding (Latin-1 vs UTF-8). The `convert_and_clean.py` script includes a `fix_encoding` function specifically designed to fix this automatically.
 
 ## 🤝 Contributing
 
