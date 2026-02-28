@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { writeFile, mkdir, rm, readFile } from "fs/promises";
 import { join } from "path";
 import { spawn } from "child_process";
-import { v4 as uuidv4 } from "uuid"; // You might need to install uuid: npm i uuid @types/uuid
+import { v4 as uuidv4 } from "uuid";
 import { existsSync } from "fs";
+import { getPythonCommand } from "@/app/utils/python";
 
 export async function POST(req: NextRequest) {
   const formData = await req.formData();
@@ -34,13 +35,13 @@ export async function POST(req: NextRequest) {
     const pythonScriptPath = join(process.cwd(), "pythonscripts", "convert_and_clean.py");
 
     // 3. Run Python script using spawn
-    // Ensure 'python' or 'python3' is in your system PATH
-    const pythonProcess = spawn("python", [
+    // Note: This endpoint does not pass my_name/assistant_name; prefer /api/upload -> /api/scan -> /api/generate flow.
+    const pythonCmd = getPythonCommand();
+    const pythonProcess = spawn(pythonCmd, [
       pythonScriptPath,
-      "--input_dir",
-      tempDir,
-      "--output_file",
-      outputFilePath,
+      "--mode", "process",
+      "--input_dir", tempDir,
+      "--output_file", outputFilePath,
     ]);
 
     const exitCode = await new Promise((resolve) => {

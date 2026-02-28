@@ -81,8 +81,13 @@ export default function TrainLoRA() {
                 } catch (e) {
                     setLogs(prev => [...prev, line]);
                 }
-            } else if (line.startsWith("EXIT_CODE:0")) {
-                setLogs(prev => [...prev, "SUCCESS: Process finished."]);
+            } else if (line.startsWith("EXIT_CODE:")) {
+                const code = line.replace("EXIT_CODE:", "").trim();
+                if (code === "0") {
+                  setLogs(prev => [...prev, "SUCCESS: Process finished."]);
+                } else {
+                  setLogs(prev => [...prev, `Process exited with code ${code}. Check errors above.`]);
+                }
                 setIsTraining(false);
             } else if (line.includes("Traceback")) {
                  // Highlight Python errors
